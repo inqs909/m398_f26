@@ -6,6 +6,7 @@ jupyter: python3
 format:
   revealjs:
     scrollable: true
+    include-in-header: "math.html"    
     navigation-mode: vertical
     controls-layout: bottom-right
     controls-tutorial: true
@@ -141,7 +142,7 @@ def cluster_plot(X, labels, title):
 # Unsupervised Machine Learning
 
 
-## Supervised Machine Learning
+## Supervised Learning
 
 Supervised learning uses features and a known outcome:
 
@@ -163,9 +164,9 @@ $$
 
 The outcome $Y_i$ guides the model during training.
 
-## Unsupervised Machine Learning
+## Unsupervised Learning
 
-Unsupervised learning uses the feature matrix without a known outcome:
+Unsupervised learning uses the design matrix without a known outcome:
 
 $$
 \boldsymbol X = (X_1, X_2, \ldots, X_n)\mrTr,
@@ -177,50 +178,36 @@ $$
 X_i = (x_{i1}, x_{i2}, \ldots, x_{ip}).
 $$
 
-Clustering searches for groups whose members are more similar to one another than to members of other groups.
+## Unsupervised Learning
 
-## Questions Clustering Can Answer
+The goal is to gain insight about the data to identify patterns, trends, and clusters.
 
-- Which observations have similar feature values?
-- Are there compact groups, curved groups, or regions of high density?
-- Which observations do not fit any group?
-- Does a useful grouping appear at more than one level of detail?
 
-Cluster labels describe structure in the available features. They do not automatically represent meaningful real-world categories.
+::: {.fragment}
 
-## Feature Scaling
 
-Distance-based algorithms can give variables with large numerical ranges too much influence.
+::: {.callout-caution icon="false"}
 
-```{python}
-# General scaling template
-scaler = StandardScaler()
-X_scaled = scaler.fit_transform(X_blobs)
-```
+**Unsupervised** machine learning is not as well developed as **Supervised** machine learning since it is very exploratory, and possibly subjective. However, there are a few benefits in conducting unsupervised learning. 
+
+:::
+
+
+:::
+
+
+## Data Standardization
+
+**Unsupervised** learning, and several other **supervised** learning algorithms, require the data to be standardized:
+
+$$
+\frac{x_{ij}-\mu_{x_i}}{\sigma_{x_i}}
+$$
+
 
 Standardization gives each feature a mean near 0 and a standard deviation near 1. Fit the scaler on training data before transforming new data in a production workflow.
 
-## Datasets Used in the Examples {.smaller}
-
-```{python}
-#| layout-ncol: 2
-#| fig-width: 5.2
-#| fig-height: 3.6
-
-cluster_plot(
-    X_blobs,
-    blob_truth,
-    "Compact clusters",
-)
-
-cluster_plot(
-    X_moons,
-    moon_truth,
-    "Curved clusters",
-)
-```
-
-The known groups appear only to explain the synthetic examples. The clustering models do not receive these labels.
+# Principal Component Analysis
 
 ## Principal Component Analysis
 
@@ -234,6 +221,10 @@ Principal component analysis (PCA) creates new, uncorrelated variables called pr
 ## PCA Template {.smaller}
 
 ```{python}
+#| echo: False
+#| fig-align: center
+#| fig-height: 10
+#| fig-width: 7
 pca = PCA(n_components=2)
 X_pca = pca.fit_transform(X_blobs)
 
@@ -251,429 +242,204 @@ pca_data = pd.DataFrame(
         color="Known group",
     )
     + theme_minimal()
-    + theme(figure_size=(6.4, 3.8))
+    + theme(figure_size=(9, 5))
 )
 ```
+
+## 1st Principal Component
+
+$$
+Z_{i1}=
+\phi_{11}x_{i1} + \phi_{21}x_{i2} + \cdots + \phi_{p1}x_{ip}
+=
+\sum_{j=1}^{p}\phi_{j1}x_{ij}
+$$
+
+where $\boldsymbol \phi_1 = (\phi_{11}, \phi_{21}, \cdots, \phi_{p1})^\mrT$ are the loadings of the for that transform the data. $x_{ij}$ is standardized to have a mean of 0 and standard deviation of 1.
+
+## Finding the 1st Loadings
+
+$$
+\underset{\boldsymbol{\phi}_1}{\operatorname{maximize}}
+\quad
+\left\{\sum^n_{i=1}\left(\sum_{j=1}^{p}\phi_{j1}x_{ij}\right)^2\right\}
+$$
+
+$$
+\text{subject to }
+\sum_{j=1}^{p}\phi_{j1}^{2}=1
+$$
+
+
+::: {.fragment}
+
+We are finding the values of $\boldsymbol \phi_1$ that maximize the variation.
+
+:::
+
+
+## 2nd Principal Component
+
+$$
+Z_{i2}=
+\sum_{j=1}^{p}\phi_{j2}x_{ij}
+$$
+
+where $\boldsymbol \phi_2 = (\phi_{12}, \phi_{22}, \cdots, \phi_{p2})^\mrT$ are the loadings of the for that transform the data. 
+
+
+## Finding the 2nd Loadings
+
+$$
+\underset{\boldsymbol{\phi}_2}{\operatorname{maximize}}
+\quad
+\left\{\sum^n_{i=1}\left(\sum_{j=1}^{p}\phi_{j2}x_{ij}\right)^2\right\}
+$$
+
+$$
+\text{subject to }
+\sum_{j=1}^{p}\phi_{j2}^{2}=1
+$$
+
+
+$$
+\text{and }
+Z_{i2} \perp Z_{i1}
+$$
+
+::: {.fragment}
+
+We are finding the values of $\boldsymbol \phi_1$ that maximize the variation.
+
+:::
+
+## Remaining Components
+
+The remaining components are found in a similar way to the 2nd component, while subject to be independent of all the previous components.
+
+
+::: {.fragment}
+
+The number of components found is $\min(n-1, p)$
+
+:::
+
+## Finding Components
+
+There are two methods to find components:
+
+- Eigen Value Decomposition
+- Singular Value Decomposition
+
+## Variation explained
+
+The 1st principal components explain the majority of the variation in the data $\boldsymbol X$. Each additional component will further explain the variation in $\boldsymbol X$ until all the variation is explained.
+
 
 # Clustering Techniques
 
-## Major Clustering Families
-
-| Family | Definition of a cluster | Examples |
-|---|---|---|
-| Centroid based | Points near a common center | K-means, MiniBatch K-means |
-| Hierarchical | Points joined through a nested sequence | Agglomerative clustering, BIRCH |
-| Density based | Points in connected dense regions | DBSCAN, HDBSCAN, OPTICS |
-| Graph based | Points connected strongly in a similarity graph | Spectral clustering, affinity propagation |
-| Probabilistic | Points generated by a shared probability distribution | Gaussian mixture models |
+## Clustering 
 
 ## K-Means Clustering
 
-K-means assigns each observation to the nearest cluster center and updates the centers until the assignments stabilize.
+**K-Means** clustering is one of the most popular unsupervised machine learning algorithms used for partitioning a dataset into a predetermined number of clusters. It aims to group similar data points together and discover underlying patterns or structures within the data. K-Means is simple, efficient, and widely applicable in various domains, including data analysis, image processing, and customer segmentation.
 
-The algorithm minimizes the within-cluster sum of squares:
+## What is K-means clustering?
+
+- **K-means** divides observations into $K$ clusters.
+- Observations within a cluster should be similar.
+- Each cluster is represented by a **centroid**: the mean of its observations.
+
+## K-Means Algorithm 
+
+1. For each data point, assign a value $1$ to $K$.
+2. Iterate until the cluster assignments stop:
+    1. For each $K$ cluster, computer the cluster centroid. This is the mean of the $p$ features for all the data points in the cluster.
+    2. Assign each observation to the cluster whose centroid is the closest, using a Euclidean distance. 
+
+
+## What does K-means minimize?
+
+within-cluster sum of squared distances:
 
 $$
-\sum_{k=1}^{K}\sum_{x_i \in C_k}
-\lVert x_i-\mu_k \rVert^2.
+W =
+\sum_{k=1}^{K}
+\sum_{i \in C_k}
+\left\|X_i-\boldsymbol{\mu}_k\right\|^2.
 $$
 
-K-means works best for compact clusters of comparable size. You must choose $K$ before fitting the model.
 
-## K-Means Template {.smaller}
 
-```{python}
-kmeans = KMeans(
-    n_clusters=3,
-    n_init="auto",
-    random_state=42,
-)
+where $C_k$ is the cluster, and $\mu_k$ is the mean of the data in cluster $k$.
 
-kmeans_labels = kmeans.fit_predict(X_blobs)
-kmeans.cluster_centers_
 
-cluster_plot(
-    X_blobs,
-    kmeans_labels,
-    "K-means clustering",
-)
-```
-
-Use `predict()` to assign new observations to the fitted centers.
-
-## Choosing the Number of K-Means Clusters {.smaller}
-
-```{python}
-k_results = []
-
-for k in range(2, 9):
-    model = KMeans(
-        n_clusters=k,
-        n_init="auto",
-        random_state=42,
-    )
-    labels = model.fit_predict(X_blobs)
-    k_results.append(
-        {
-            "k": k,
-            "silhouette": silhouette_score(X_blobs, labels),
-        }
-    )
-
-k_results = pd.DataFrame(k_results)
-
-(
-    ggplot(k_results, aes("k", "silhouette"))
-    + geom_line(color="#0072B2", size=1)
-    + geom_point(color="#0072B2", size=3)
-    + labs(
-        title="Silhouette score by number of clusters",
-        x="Number of clusters",
-        y="Silhouette score",
-    )
-    + theme_minimal()
-    + theme(figure_size=(6.4, 3.8))
-)
-```
-
-Prefer a larger silhouette score, then check whether the grouping makes sense for the problem.
-
-## MiniBatch K-Means Template {.smaller}
-
-MiniBatch K-means updates cluster centers from small batches rather than the full dataset. It usually runs faster on large datasets, with a possible loss in cluster quality.
-
-```{python}
-mini_batch = MiniBatchKMeans(
-    n_clusters=3,
-    batch_size=256,
-    n_init="auto",
-    random_state=42,
-)
-
-mini_batch_labels = mini_batch.fit_predict(X_large)
-
-cluster_plot(
-    X_large,
-    mini_batch_labels,
-    "MiniBatch K-means clustering",
-)
-```
-
-## Bisecting K-Means Template {.smaller}
-
-Bisecting K-means repeatedly splits an existing cluster into two. This produces a hierarchy while retaining the speed and center-based interpretation of K-means.
-
-```{python}
-bisecting = BisectingKMeans(
-    n_clusters=3,
-    random_state=42,
-)
-
-bisecting_labels = bisecting.fit_predict(X_blobs)
-
-cluster_plot(
-    X_blobs,
-    bisecting_labels,
-    "Bisecting K-means clustering",
-)
-```
 
 ## Hierarchical Clustering
 
-Hierarchical methods form nested clusters.
+Hierarchical clustering is a method used to cluster data into a hierarchy of clusters. Unlike K-Means, which requires specifying the number of clusters upfront, hierarchical clustering builds a tree-like structure (dendrogram) that reflects the relationships between data points at different levels of granularity. Hierarchical clustering can be divided into two main types: agglomerative and divisive.
 
-- **Agglomerative methods** begin with one cluster per observation and merge clusters.
-- **Divisive methods** begin with one cluster and split it.
-- A dendrogram can show possible partitions at several levels.
-- Linkage determines how the method measures distance between clusters.
 
-`AgglomerativeClustering` provides Ward, complete, average, and single linkage.
-
-## Agglomerative Clustering Template {.smaller}
+## Dedrogram
 
 ```{python}
-agglomerative = AgglomerativeClustering(
-    n_clusters=3,
-    linkage="ward",
+#| echo: false
+import matplotlib.pyplot as plt
+from scipy.cluster.hierarchy import linkage, dendrogram
+from sklearn.preprocessing import StandardScaler
+
+# Standardize the numerical features.
+X_scaled = StandardScaler().fit_transform(X_blobs)
+
+# Merge clusters to minimize the increase in within-cluster
+# sum of squares at each step.
+Z = linkage(X_scaled, method="ward")
+
+# Plot the dendrogram.
+fig, ax = plt.subplots(figsize=(12, 6))
+
+dendrogram(
+    Z,
+    truncate_mode="lastp",
+    p=30,
+    show_leaf_counts=True,
+    ax=ax,
 )
 
-agglomerative_labels = agglomerative.fit_predict(X_blobs)
+ax.set_title("Hierarchical Clustering Dendrogram")
+ax.set_xlabel("Observation or merged cluster (count in parentheses)")
+ax.set_ylabel("Linkage distance")
 
-cluster_plot(
-    X_blobs,
-    agglomerative_labels,
-    "Agglomerative clustering",
-)
+plt.tight_layout()
+plt.show()
 ```
 
-Ward linkage minimizes the increase in within-cluster variance. Other linkages can use non-Euclidean distance metrics.
+## Hierarchical Clustering Algorithm {.smaller}
+
+1. Begin with $n$ observations and compute the $\binom n2=\frac{n(n-1)}{2}$ pairwise dissimilarities, using Euclidean distance. Treat each observation as its own cluster.
+2. For $i=n,n-1, \cdots, 2$:
+    1. Examine all pairwise dissimilarities, combine clusters with the lowest dissimilarities. The height of the dendrogram indicate the dissimilarity
+    2. Compute the pairwise dissimilarities with the remaining clusters.
+        1. Clusters with multiple observations utilize a linkage method.
+
+## Hierarchical Clustering Linkage {.smaller}
+
+| Linkage | Description |
+|---|---|
+| **Complete** | Distance between the **farthest pair** of observations, one from each cluster. |
+| **Single** | Distance between the **closest pair** of observations, one from each cluster. | 
+| **Average** | Average distance across **all pairs** of observations, one from each cluster. | 
+| **Centroid** | Euclidean distance between the **cluster means** (centroids). | 
+
+
+## Mixture Models
+
+Mixture models for clustering, often referred to as Gaussian Mixture Models (GMMs), are probabilistic models used to describe the distribution of data as a mixture of multiple Gaussian distributions. Unlike K-Means or hierarchical clustering, which assign data points to discrete clusters, GMMs represent each cluster as a probability distribution over the entire feature space. This allows for more flexible modeling of complex data distributions and enables soft assignment of data points to clusters based on their probabilities.
 
 ## Gaussian Mixture Models
 
-A Gaussian mixture model assumes that several Gaussian distributions generated the data.
+For $K$ clusters, create $K$ Normal distribution functions with parameters $\mu_k$ and $\sigma^2_k$. Estimate the paramters $\mu_k$ and $\sigma^2_k$ with the [Expectation-Maximization](https://en.wikipedia.org/wiki/Expectation%E2%80%93maximization_algorithm) (EM) algorithm.
 
-- Each component has its own mean and covariance structure.
-- `predict()` produces a cluster assignment.
-- `predict_proba()` produces the probability that an observation belongs to each component.
-- Full covariance matrices can represent elliptical clusters.
-
-The Bayesian information criterion (BIC) can help compare models with different numbers of components.
-
-## Gaussian Mixture Template {.smaller}
-
-```{python}
-gmm = GaussianMixture(
-    n_components=3,
-    covariance_type="full",
-    random_state=42,
-)
-
-gmm.fit(X_elliptical)
-gmm_labels = gmm.predict(X_elliptical)
-membership_probabilities = gmm.predict_proba(X_elliptical)
-
-cluster_plot(
-    X_elliptical,
-    gmm_labels,
-    "Gaussian mixture model",
-)
-```
-
-# Density and Graph Methods
-
-## Density-Based Clustering
-
-Density-based methods search for connected regions containing many nearby observations.
-
-- They can recover clusters with curved or irregular boundaries.
-- They can mark isolated observations as noise with label `-1`.
-- They do not require spherical clusters.
-- Their tuning parameters describe neighborhood size or cluster persistence.
-
-These methods often work better than K-means when groups have irregular shapes.
-
-## DBSCAN Template {.smaller}
-
-DBSCAN links core observations that have at least `min_samples` observations within distance `eps`.
-
-```{python}
-dbscan = DBSCAN(
-    eps=0.25,
-    min_samples=8,
-)
-
-dbscan_labels = dbscan.fit_predict(X_moons)
-
-cluster_plot(
-    X_moons,
-    dbscan_labels,
-    "DBSCAN clustering",
-)
-```
-
-A small `eps` may label many observations as noise. A large `eps` may merge separate groups.
-
-## HDBSCAN Template {.smaller}
-
-HDBSCAN examines cluster structure across several density levels. It can handle groups with different densities more effectively than one global DBSCAN radius.
-
-```{python}
-hdbscan = HDBSCAN(
-    min_cluster_size=30,
-    min_samples=10,
-    copy=True,
-)
-
-hdbscan_labels = hdbscan.fit_predict(X_moons)
-
-cluster_plot(
-    X_moons,
-    hdbscan_labels,
-    "HDBSCAN clustering",
-)
-```
-
-`min_cluster_size` controls the smallest group the algorithm will retain.
-
-## OPTICS Template {.smaller}
-
-OPTICS orders observations by reachability. This exposes density structure without committing to one neighborhood radius before fitting.
-
-```{python}
-optics = OPTICS(
-    min_samples=10,
-    xi=0.10,
-    min_cluster_size=0.10,
-)
-
-optics_labels = optics.fit_predict(X_moons)
-
-cluster_plot(
-    X_moons,
-    optics_labels,
-    "OPTICS clustering",
-)
-```
-
-`xi` controls how sharply the reachability plot must change to separate clusters.
-
-## Spectral Clustering Template {.smaller}
-
-Spectral clustering builds a graph of nearby observations, embeds that graph, and clusters the embedding. It works well when groups are connected but not compact.
-
-```{python}
-spectral = SpectralClustering(
-    n_clusters=2,
-    affinity="nearest_neighbors",
-    n_neighbors=12,
-    assign_labels="kmeans",
-    random_state=42,
-)
-
-spectral_labels = spectral.fit_predict(X_moons)
-
-cluster_plot(
-    X_moons,
-    spectral_labels,
-    "Spectral clustering",
-)
-```
-
-Spectral clustering can become expensive as the number of observations grows.
-
-## Mean Shift Template {.smaller}
-
-Mean shift moves observations toward local peaks in the estimated density. The fitted peaks serve as cluster centers.
-
-```{python}
-bandwidth = estimate_bandwidth(
-    X_blobs,
-    quantile=0.25,
-    n_samples=300,
-)
-
-mean_shift = MeanShift(
-    bandwidth=bandwidth,
-    bin_seeding=True,
-)
-
-mean_shift_labels = mean_shift.fit_predict(X_blobs)
-
-cluster_plot(
-    X_blobs,
-    mean_shift_labels,
-    "Mean shift clustering",
-)
-```
-
-Bandwidth strongly affects the number of detected clusters.
-
-## BIRCH Template {.smaller}
-
-BIRCH incrementally summarizes observations in a clustering feature tree. It supports large datasets and can process data in batches.
-
-```{python}
-birch = Birch(
-    threshold=0.35,
-    branching_factor=50,
-    n_clusters=3,
-)
-
-birch_labels = birch.fit_predict(X_large)
-
-cluster_plot(
-    X_large,
-    birch_labels,
-    "BIRCH clustering",
-)
-```
-
-The threshold controls the radius of the subclusters stored in the tree.
-
-## Affinity Propagation Template {.smaller}
-
-Affinity propagation passes messages between observations and selects representative observations called exemplars. The algorithm estimates the number of clusters from the data.
-
-```{python}
-affinity = AffinityPropagation(
-    damping=0.80,
-    preference=-20,
-    random_state=42,
-)
-
-affinity_labels = affinity.fit_predict(X_blobs)
-
-cluster_plot(
-    X_blobs,
-    affinity_labels,
-    "Affinity propagation",
-)
-```
-
-The preference value influences how many exemplars the model selects.
-
-# Selecting and Evaluating a Model
-
-## Comparison of Clustering Techniques {.smaller}
-
-| Technique | Must choose cluster count? | Irregular shapes? | Identifies noise? | Best use |
-|---|:---:|:---:|:---:|---|
-| K-means | Yes | No | No | Compact, similarly sized groups |
-| Agglomerative | Usually | Sometimes | No | Nested structure and smaller datasets |
-| Gaussian mixture | Yes | Elliptical | No | Probabilistic membership |
-| DBSCAN | No | Yes | Yes | Similar-density groups with noise |
-| HDBSCAN | No | Yes | Yes | Groups with varying density |
-| OPTICS | No | Yes | Yes | Exploring several density levels |
-| Spectral | Yes | Yes | No | Connected, nonlinear groups |
-| Mean shift | No | Sometimes | Optional | Density peaks in moderate datasets |
-| BIRCH | Optional | Limited | No | Large datasets and streaming batches |
-| Affinity propagation | No | Limited | No | Exemplar-based clusters in smaller datasets |
-
-## Internal Evaluation Measures
-
-When no correct labels exist, internal measures compare compactness and separation.
-
-| Measure | Preferred value | Main idea |
-|---|---:|---|
-| Silhouette score | Larger, up to 1 | Compares within-cluster and nearest-cluster distances |
-| Davies-Bouldin index | Smaller, at least 0 | Compares within-cluster spread with separation |
-| Calinski-Harabasz score | Larger | Ratio of between-cluster to within-cluster variation |
-
-Metrics can favor simple geometric groups. Also inspect stability, domain meaning, and sensitivity to tuning choices.
-
-## Evaluation Template
-
-```{python}
-evaluation = pd.DataFrame(
-    {
-        "measure": [
-            "Silhouette",
-            "Davies-Bouldin",
-            "Calinski-Harabasz",
-        ],
-        "value": [
-            silhouette_score(X_blobs, kmeans_labels),
-            davies_bouldin_score(X_blobs, kmeans_labels),
-            calinski_harabasz_score(X_blobs, kmeans_labels),
-        ],
-    }
-)
-
-evaluation
-```
-
-Remove observations labeled `-1` before computing these measures for a density-based model.
-
-## General Clustering Workflow
-
-1. Select features that represent meaningful similarity.
-2. Handle missing values and standardize features when the method uses distance.
-3. Plot a low-dimensional view while remembering that it may hide structure.
-4. Fit several suitable algorithms and tuning values.
-5. Compare internal measures, stability, and practical usefulness.
-6. Document how new observations will receive labels, if prediction is required.
-
-Some clustering estimators support `predict()`. Others only assign labels to the observations used during fitting.
 
 ## Scikit-Learn Documentation
 
@@ -684,12 +450,8 @@ Some clustering estimators support `predict()`. Others only assign labels to the
 
 The examples use the estimator pattern found throughout scikit-learn:
 
-```python
-model = Estimator(...)
-labels = model.fit_predict(X)
-```
 
-## Other Unsupervised Techniques in Scikit-Learn {.smaller}
+## Other Unsupervised Techniques {.smaller}
 
 | Technique | Purpose | Example estimators |
 |---|---|---|
